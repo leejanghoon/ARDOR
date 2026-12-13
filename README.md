@@ -10,8 +10,6 @@ Kyungpook National University
 
 \* Equal contribution &nbsp;&nbsp; † Corresponding author
 
-[**Paper**](#) | [**Supplementary**](#) | [**Video**](#)
-
 </div>
 
 ---
@@ -163,16 +161,6 @@ cp ARDOR/uoais/infer.py uoais/tools/infer.py
 export PYTHONPATH=/path/to/uoais:$PYTHONPATH
 ```
 
-### 4. Amodal Model Weight
-
-We release the UOAIS weight fine-tuned on our amodal dataset built from all training scenes (see the supplementary material for how the dataset was built).
-
-| Model | Description | Download |
-|---|---|---|
-| `model_all_scene.pth` | UOAIS fine-tuned on the ARDOR amodal dataset (all scenes) | [link](#) |
-
-> **Note:** We do **not** release trained ARDOR policy checkpoints. Please train the policy with the commands in [Training](#training).
-
 ---
 
 ## Data Preparation
@@ -213,54 +201,19 @@ external_asset/
 
 ---
 
-## ⚠️ Path Configuration
+## Path Configuration
 
-The code contains **hard-coded absolute paths** from our development environment. **Please change them to match your local setup** before running.
-
-| File | Line | Hard-coded path | Description |
-|---|---|---|---|
-| `model/ARDOR_env.py` | 12 | `/workspace/Workspace/Genesis/` | Genesis source path (can be removed if Genesis is installed via pip) |
-| `model/ARDOR_env.py` | 19 | `/_targets/_scene_init_pos.json` | Initial sensor azimuth |
-| `model/ARDOR_env.py` | 366 | `/scene_aabb/obb_obstacles_{scene_num}.json` | 2D obstacles |
-| `model/ARDOR_env.py` | 371 | `/amodal_model/model_all_scene.pth` | Amodal model weight |
-| `model/ARDOR_train.py` | 313 | `/uoais/configs/amodal_config.yaml` | UOAIS config |
-| `model/ARDOR_train.py` | 316 | `/uoais/foreground_segmentation/rgbd_fg.pth` | CG-Net weight (unused by default, `use_cgnet=False`) |
-| `scene_utils.py` | 175 | `/external_asset/_occluders` | Occluder assets |
-| `scene_utils.py` | 195, 211 | `/_targets/*.json` | Target lists |
-| `scene_utils.py` | 298, 419, 546 | `/_targets/{target_path}` | Target meshes |
-| `scene_utils.py` | 313, 437, 565 | `/external_asset/house/grass.jpg` | Ground texture |
-| `scene_utils.py` | 325, 445, 573 | `/_targets/_scene_data.json` | Scene layouts |
-
-Paths like `_3D_recon` are imported relative to the working directory, so **run all commands from the repository root.**
+The code contains hard-coded absolute paths (e.g., `/_targets`, `/external_asset`, `/scene_aabb`, `/uoais`, `/amodal_model`). **Please update them to match your local setup** before running, and run all commands from the repository root.
 
 ---
 
 ## Training
 
-ARDOR is trained **per scene** (scenes 1–16).
+ARDOR is trained per scene (scenes 1–16). Trained policy checkpoints are not released.
 
 ```bash
-python -m model.ARDOR_train \
-    --exp_name ardor \
-    --scene 1 \
-    --num_episodes 4000 \
-    --epi_cnt 50 \
-    --save_interval 200 \
-    --device 0
+python -m model.ARDOR_train --exp_name ardor --scene 1 --device 0
 ```
-
-| Argument | Default | Description |
-|---|---|---|
-| `--exp_name` | `final_PER_no_near_target` | Experiment name |
-| `--scene` | – | Scene index (1–16) |
-| `--num_episodes` | 4000 | Number of training episodes |
-| `--epi_cnt` | 50 | Episodes per (scene, house) before switching target |
-| `--save_interval` | 200 | Checkpoint save interval |
-| `--resume_path` | None | Checkpoint path to resume training |
-| `--device` | `1` | GPU index |
-| `--viewer` | False | Open the Genesis viewer |
-
-Checkpoints and TensorBoard logs are saved to `logs/{exp_name}_{scene}/`.
 
 To train all scenes:
 
@@ -275,49 +228,10 @@ done
 ## Evaluation
 
 ```bash
-python -m model.ARDOR_test \
-    --exp_name ardor \
-    --scenes 1 2 3 \
-    --episodes_per_house 3 \
-    --max_steps 100 \
-    --save_dir ./results \
-    --device 0
+python -m model.ARDOR_test --exp_name ardor --scenes 1 2 3 --save_dir ./results --device 0
 ```
 
-The evaluation script loads `logs/{exp_name}_{scene}/cfg.pkl` and picks a checkpoint from the same directory in this order:
-`CR_reached_model_ep*.pth` → `BestCR_model_ep*.pth` → `Best_reward=*.pth` → `model_final.pth` → `model_ep*.pth`.
-
-| Argument | Default | Description |
-|---|---|---|
-| `--exp_name` | `""` | Experiment name (same as training) |
-| `--scenes` | – | Scene indices to evaluate (e.g., `3 4 7` or `3,4,7`) |
-| `--episodes_per_house` | 3 | Episodes per target object |
-| `--max_steps` | 100 | Max steps per episode |
-| `--save_dir` | `./qualitative_results` | Output directory |
-| `--depth_noise` | False | Add depth noise during evaluation |
-| `--device` | `1` | GPU index |
-
-Results (Recall / Precision / F1 / Chamfer Distance, per-episode JSON, and reconstructed meshes) are saved to `{save_dir}/{exp_name}_scene{scene}/`.
-
-### Occ-House3K vs. Occ-OmniObject3D
-
-The default evaluation runs on **Occ-House3K**. To evaluate on **Occ-OmniObject3D**, edit `model/ARDOR_env.py`:
-
-1. **Target list** (around L118–L133): comment out the House3K `house_list` block and uncomment the OmniObject3D block.
-2. **Scene builder** (around L350–L355): replace `test_scene_build_house3k(...)` with `test_scene_build_omniobject3d(...)`.
-
----
-
-## Citation
-
-```bibtex
-@inproceedings{lee2026ardor,
-  title     = {ARDOR: Amodal Reachable Disocclusion for Ground-View Active 3D Object Reconstruction},
-  author    = {Lee, Janghoon and Ha, Minse and Lee, Juyeong and Nam, Gyuri and Lee, Jong Taek},
-  booktitle = {Proceedings of the Asian Conference on Computer Vision (ACCV)},
-  year      = {2026}
-}
-```
+> By default, evaluation runs on Occ-House3K. To evaluate on Occ-OmniObject3D, switch the target list and scene builder to the OmniObject3D versions (commented out) in `model/ARDOR_env.py`.
 
 ---
 
