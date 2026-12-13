@@ -137,7 +137,7 @@ pip install numpy scipy opencv-python pillow matplotlib imageio \
 
 ### 2. Genesis
 
-ARDOR was developed with **Genesis v0.2.1**. Genesis has changed a lot since then, so newer versions may not work. Please install this exact version:
+ARDOR was developed with **Genesis v0.2.1**. Genesis has changed a lot since then, so newer versions may not work.
 
 ```bash
 pip install genesis-world==0.2.1
